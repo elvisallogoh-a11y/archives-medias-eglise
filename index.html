@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archives médias de l'Église</title>
+<meta name="description" content="Archives des photos, vidéos et audios des événements de l'Église : cultes, séminaires, communions. Maquette du pilote Gabon.">
+<meta name="theme-color" content="#13223F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Archives">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #F5F4EF; }
+  body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  a { color: #13223F; } a:hover { color: #B7862B; }
+  button { font-family: inherit; cursor: pointer; }
+  textarea, select { font-family: inherit; }
+  button:focus-visible { outline: 3px solid #B7862B; outline-offset: 2px; }
+  .app { min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #1C1B18; background: #F5F4EF; }
+  .side { flex: 1 1 232px; max-width: 100%; background: #13223F; color: #FFFFFF; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
+  .side-links { display: flex; flex-direction: column; gap: 4px; }
+  .side-who { margin-top: auto; background: rgba(255,255,255,0.08); border-radius: 10px; padding: 14px; }
+  .main { flex: 999 1 560px; min-width: 0; padding: 24px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
+  /* Téléphone : menu compact en haut de l'écran */
+  @media (max-width: 760px) {
+    .side { flex-basis: 100%; padding: 14px 12px; gap: 12px; }
+    .side-links { flex-direction: row; flex-wrap: wrap; }
+    .side-links button { flex: 1 1 auto; text-align: center !important; }
+    .side-who { margin-top: 0; padding: 10px 12px; }
+    .main { padding: 18px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* Archives médias de l'Église — maquette cliquable (données fictives).
+   Les districts et assemblées sont réels ; les événements et les chiffres sont fictifs. */
+
+const DISTRICTS = [
+  { id: 'estuaire', name: 'Estuaire', note: '', asm: [['diba', 'Diba-Diba'], ['sobraga', 'Ancienne Sobraga'], ['mindoube', 'Mindoubé'], ['akanda', 'Akanda'], ['cocotier', 'Cocotier'], ['pk11', 'PK11'], ['vendo', 'Vendo'], ['senarest', 'CENAREST']] },
+  { id: 'centreest', name: 'Centre-Est', note: '', asm: [['essassa', 'Essassa'], ['ntoum', 'Ntoum'], ['kango', 'Kango']] },
+  { id: 'sudouest', name: 'Sud-Ouest', note: 'Les noms « Sud-Ouest 2 » et « Sud-Ouest 3 » sont provisoires.', asm: [['mouila', 'Mouila'], ['so2', 'Sud-Ouest 2', 'Nom provisoire'], ['so3', 'Sud-Ouest 3', 'Nom provisoire']] },
+  { id: 'hautogooue', name: 'Haut-Ogooué', note: '', asm: [['franceville', 'Franceville'], ['moanda', 'Moanda']] },
+  { id: 'maritime', name: 'Ogooué-Maritime', note: '', asm: [['cotedazur', "Côte d'Azur"], ['garagecisse', 'Garage Cissé']] },
+  { id: 'woleu', name: 'Woleu-Ntem', note: '', asm: [['oyem', 'Oyem'], ['bitam', 'Bitam'], ['mitzic', 'Mitzic'], ['minvoul', 'Minvoul']] },
+  { id: 'moyen', name: 'Moyen-Ogooué', note: "Comprend l'extension de l'Ogooué-Ivindo (Makokou et ses cellules). Les noms « Moyen-Ogooué 7 » et « Moyen-Ogooué 8 » sont provisoires.", asm: [['lambarene', 'Lambaréné'], ['yanagar', 'Yanagar'], ['ndjole', 'Ndjolé'], ['mpomwana', 'Ompomwana'], ['chatanga', 'Tchatanga'], ['makokou', 'Makokou', 'Extension Ogooué-Ivindo · cellules de Mekambo et Booué'], ['mo7', 'Moyen-Ogooué 7', 'Nom provisoire'], ['mo8', 'Moyen-Ogooué 8', 'Nom provisoire']] }
+];
+const ROLES = {
+  pasteur: { title: 'Pasteur', scope: 'Assemblée Diba-Diba' },
+  district: { title: 'Coordonnateur de district', scope: 'District Estuaire' },
+  admin: { title: 'Administrateur national', scope: 'Gabon (tout le pays)' }
+};
+const ON = 'background: #13223F; color: #FFFFFF;';
+const OFF = 'background: transparent; color: #3F3D37;';
+const NAV_ON = 'background: rgba(255,255,255,0.14); color: #FFFFFF;';
+const NAV_OFF = 'background: transparent; color: #C9D1E0;';
+const KPIS = {
+  pasteur: ['24', '1 240', '38', '52', '62 %', '186 Go utilisés sur 300 Go alloués à l’assemblée'],
+  district: ['131', '6 870', '204', '245', '48 %', '1,4 To utilisés sur 3 To alloués au district'],
+  admin: ['612', '31 500', '940', '1 120', '41 %', '8,2 To utilisés sur 20 To']
+};
+
+function asmEvents(id, name, district) {
+  const n = name.length;
+  return [
+    { key: id + '-1', type: 'Culte', title: 'Culte dominical', date: '6 déc. 2026', photos: 30 + n * 2, videos: 2, audios: 1, scope: 'Assemblée ' + name + ' · District ' + district },
+    { key: id + '-2', type: 'Communion', title: 'Sainte communion', date: '29 nov. 2026', photos: 18 + n, videos: 1, audios: 1, scope: 'Assemblée ' + name + ' · District ' + district },
+    { key: id + '-3', type: 'Séminaire', title: 'Séminaire des jeunes', date: '14 nov. 2026', photos: 40 + n * 3, videos: 3, audios: 4, scope: 'Assemblée ' + name + ' · District ' + district }
+  ];
+}
+function distEvents(d) {
+  return [
+    { key: d.id + '-d1', type: 'Culte commun', title: 'Culte commun du district', date: '22 nov. 2026', photos: 86, videos: 4, audios: 2, scope: 'District ' + d.name },
+    { key: d.id + '-d2', type: 'Séminaire', title: 'Séminaire du district', date: '10 oct. 2026', photos: 54, videos: 6, audios: 6, scope: 'District ' + d.name }
+  ];
+}
+const NATIONAL = [
+  { key: 'n1', type: 'National', title: "Culte national d'action de grâce", date: '15 août 2026', photos: 210, videos: 8, audios: 3, scope: 'National · Gabon' }
+];
+
+/* ---------- État et petites aides ---------- */
+const state = { screen: 'dash', role: 'pasteur', district: 'estuaire', assembly: null, ev: null, tab: 'photos', upload: false };
+let actions = [];
+function act(fn) { actions.push(fn); return 'data-a="' + (actions.length - 1) + '"'; }
+function set(patch) { Object.assign(state, patch); render(); }
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function summary(ev) { return ev.photos + ' photos · ' + ev.videos + ' vidéos · ' + ev.audios + ' audio' + (ev.audios > 1 ? 's' : ''); }
+function openEvent(ev) { set({ screen: 'event', ev: ev, tab: 'photos', upload: false }); window.scrollTo(0, 0); }
+
+const TYPE_CHIP = 'font-size: 12px; font-weight: 600; color: #13223F; background: #E6EAF2; border-radius: 6px; padding: 4px 8px; min-width: 76px; text-align: center';
+const CARD = 'background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 12px';
+const H1 = "margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; color: #13223F";
+const FOLDER_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>';
+
+function eventRow(ev, withScope) {
+  return '<button ' + act(() => openEvent(ev)) + ' style="width: 100%; display: flex; align-items: center; gap: 14px; background: none; border: 0; border-top: 1px solid #EEEBE3; padding: 14px 4px; text-align: left; min-height: 56px; flex-wrap: wrap">' +
+    '<span style="' + TYPE_CHIP + '">' + esc(ev.type) + '</span>' +
+    (withScope
+      ? '<span style="flex: 1 1 200px; min-width: 0"><span style="display: block; font-weight: 600; font-size: 14px; color: #1C1B18">' + esc(ev.title) + '</span><span style="display: block; font-size: 13px; color: #5D5A52; margin-top: 2px">' + esc(ev.scope) + ' · ' + esc(ev.date) + '</span></span>'
+      : '<span style="flex: 1 1 200px; font-weight: 600; font-size: 14px; color: #1C1B18">' + esc(ev.title) + '<span style="font-weight: 400; color: #5D5A52"> · ' + esc(ev.date) + '</span></span>') +
+    '<span style="font-size: 13px; color: #5D5A52">' + esc(summary(ev)) + '</span></button>';
+}
+
+/* ---------- Écrans ---------- */
+function viewDash() {
+  const role = state.role, K = KPIS[role];
+  const kpis = [['Événements archivés', K[0]], ['Photos', K[1]], ['Vidéos', K[2]], ['Audios', K[3]]];
+  const nz = asmEvents('diba', 'Diba-Diba', 'Estuaire');
+  const est = distEvents(DISTRICTS[0]);
+  const recent = role === 'pasteur' ? nz : role === 'district' ? [est[0], nz[0], asmEvents('akanda', 'Akanda', 'Estuaire')[1]] : [NATIONAL[0], est[0], nz[0]];
+  return '<section style="display: flex; flex-direction: column; gap: 24px">' +
+    '<div><h1 style="' + H1 + '">Tableau de bord</h1><p style="margin: 6px 0 0; color: #5D5A52; font-size: 15px">Votre circonscription : <strong style="color: #1C1B18">' + esc(ROLES[role].scope) + '</strong></p></div>' +
+    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px">' +
+      kpis.map(k => '<div style="' + CARD + '; padding: 18px"><div style="font-size: 13px; color: #5D5A52">' + k[0] + '</div><div style="font-family: \'Space Grotesk\', sans-serif; font-size: 30px; font-weight: 700; color: #13223F; margin-top: 6px">' + k[1] + '</div></div>').join('') +
+    '</div>' +
+    '<div style="display: flex; flex-wrap: wrap; gap: 16px">' +
+      '<div style="flex: 2 1 420px; min-width: 0; ' + CARD + '; padding: 20px"><h2 style="margin: 0 0 12px; font-size: 16px; font-weight: 600">Derniers événements archivés</h2>' + recent.map(ev => eventRow(ev, true)).join('') + '</div>' +
+      '<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 16px">' +
+        '<div style="' + CARD + '; padding: 20px"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Enseignements partagés</h2>' +
+          '<p style="margin: 8px 0 14px; font-size: 14px; color: #5D5A52">Tous les audios, vidéos et photos de toutes les assemblées sont consultables et téléchargeables. Vous modifiez seulement votre circonscription.</p>' +
+          '<button ' + act(() => set({ screen: 'archives' })) + ' style="background: #13223F; color: #FFFFFF; border: 0; border-radius: 8px; padding: 12px 16px; font-size: 14px; font-weight: 600; min-height: 44px">Parcourir les archives</button></div>' +
+        '<div style="' + CARD + '; padding: 20px"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Espace de stockage</h2>' +
+          '<div style="margin-top: 14px; height: 10px; background: #EEEBE3; border-radius: 999px; overflow: hidden"><div style="height: 10px; background: #B7862B; width: ' + K[4].replace(' ', '') + '"></div></div>' +
+          '<p style="margin: 10px 0 0; font-size: 13px; color: #5D5A52">' + esc(K[5]) + '</p></div>' +
+      '</div>' +
+    '</div></section>';
+}
+
+function viewArchives() {
+  const role = state.role;
+  const D = DISTRICTS.find(d => d.id === state.district);
+  const A = state.assembly ? D.asm.find(a => a[0] === state.assembly) : null;
+  let html = '<section style="display: flex; flex-direction: column; gap: 20px">' +
+    '<div><div style="font-size: 13px; color: #5D5A52">Gabon › District ' + esc(D.name) + (A ? ' › Assemblée ' + esc(A[1]) : '') + '</div>' +
+    '<h1 style="' + H1 + '; margin-top: 4px">Archives</h1></div>' +
+    '<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">' +
+    '<div style="flex: 1 1 240px; min-width: 0; ' + CARD + '; padding: 12px">' +
+    '<div style="font-size: 12px; font-weight: 600; color: #5D5A52; letter-spacing: 0.04em; padding: 6px 8px 10px">GABON · 7 DISTRICTS</div>' +
+    DISTRICTS.map(d => {
+      const info = d.id === 'estuaire' && role !== 'admin' ? 'votre district' : d.asm.length + ' assemblées';
+      const style = d.id === state.district ? 'background: #13223F; color: #FFFFFF; font-weight: 600;' : 'background: transparent; color: #1C1B18;';
+      return '<button ' + act(() => set({ district: d.id, assembly: null })) + ' style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-radius: 8px; padding: 12px 10px; font-size: 14px; text-align: left; min-height: 44px; ' + style + '">' +
+        '<span style="display: flex; align-items: center; gap: 10px">' + FOLDER_ICON + ' District ' + esc(d.name) + '</span>' +
+        '<span style="font-size: 12px; opacity: 0.8">' + info + '</span></button>';
+    }).join('') +
+    '</div><div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 20px">';
+
+  if (!A) {
+    html += '<div style="' + CARD + '; padding: 20px"><h2 style="margin: 0 0 4px; font-size: 18px; font-weight: 600">Événements du district ' + esc(D.name) + '</h2>' +
+      '<p style="margin: 0 0 12px; font-size: 13px; color: #5D5A52">Cultes communs, séminaires et rencontres de toutes les assemblées du district</p>' +
+      distEvents(D).map(ev => eventRow(ev, false)).join('') + '</div>' +
+      '<div><h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 600">Assemblées du district</h2>' +
+      (D.note ? '<p style="margin: -4px 0 12px; font-size: 13px; color: #6B4A0F">' + esc(D.note) + '</p>' : '') +
+      '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px">' +
+      D.asm.map(a => {
+        const isMine = role === 'pasteur' && a[0] === 'diba';
+        return '<div style="' + CARD + '; padding: 16px; display: flex; flex-direction: column; gap: 10px">' +
+          '<div style="font-weight: 600; font-size: 15px">' + esc(a[1]) + '</div>' +
+          (isMine ? '<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 9px; background: #F3E6C8; color: #6B4A0F">Mon assemblée</span>' : '') +
+          '<div style="font-size: 13px; color: #3F3D37">Resp. : Pasteur ' + esc(a[1]) + '</div>' +
+          (a[2] ? '<div style="font-size: 12px; color: #6B4A0F">' + esc(a[2]) + '</div>' : '') +
+          '<div style="font-size: 13px; color: #5D5A52">3 événements · ' + (60 + a[1].length * 9) + ' médias</div>' +
+          '<button ' + act(() => set({ assembly: a[0] })) + ' style="margin-top: auto; background: #13223F; color: #FFFFFF; border: 0; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 600; min-height: 44px">Ouvrir le tiroir</button></div>';
+      }).join('') + '</div></div>';
+  } else {
+    html += '<div style="' + CARD + '; padding: 20px">' +
+      '<button ' + act(() => set({ assembly: null })) + ' style="background: none; border: 0; color: #13223F; font-size: 14px; font-weight: 600; padding: 8px 0; min-height: 44px">← Retour au district ' + esc(D.name) + '</button>' +
+      '<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 12px">' +
+      '<h2 style="margin: 0; font-size: 20px; font-weight: 600">Assemblée ' + esc(A[1]) + '</h2>' +
+      '<button ' + act(() => flash('Maquette : la création d’un événement sera disponible dans la vraie application.')) + ' style="background: #B7862B; color: #13223F; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; min-height: 44px">+ Nouvel événement</button></div>' +
+      asmEvents(A[0], A[1], D.name).map(ev => eventRow(ev, false)).join('') + '</div>';
+  }
+  return html + '</div></div></section>';
+}
+
+function viewEvent() {
+  const role = state.role;
+  const ev = state.ev || asmEvents('diba', 'Diba-Diba', 'Estuaire')[0];
+  const canUpload = role === 'admin' || (role === 'district' && /Estuaire/.test(ev.scope)) || (role === 'pasteur' && /Diba-Diba/.test(ev.scope));
+  const tab = t => state.tab === t ? 'color: #13223F; border-bottom: 3px solid #B7862B;' : 'color: #5D5A52; border-bottom: 3px solid transparent;';
+  let html = '<section style="display: flex; flex-direction: column; gap: 20px">' +
+    '<button ' + act(() => set({ screen: 'archives' })) + ' style="align-self: flex-start; background: none; border: 0; color: #13223F; font-size: 14px; font-weight: 600; padding: 8px 0; min-height: 44px">← Retour aux archives</button>' +
+    '<div style="' + CARD + '; padding: 24px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start">' +
+      '<div style="flex: 1 1 280px; min-width: 0"><span style="' + TYPE_CHIP + '">' + esc(ev.type) + '</span>' +
+      '<h1 style="margin: 10px 0 6px; font-family: \'Space Grotesk\', sans-serif; font-size: 28px; font-weight: 700; color: #13223F">' + esc(ev.title) + '</h1>' +
+      '<div style="font-size: 14px; color: #5D5A52">' + esc(ev.date) + ' · ' + esc(ev.scope) + '</div>' +
+      '<div style="font-size: 14px; color: #5D5A52; margin-top: 4px">Déposé par l\'équipe média · Orateur : [nom de l\'orateur]</div></div>' +
+      (canUpload ? '<button ' + act(() => set({ upload: !state.upload })) + ' style="background: #B7862B; color: #13223F; border: 0; border-radius: 8px; padding: 12px 18px; font-size: 14px; font-weight: 700; min-height: 44px">Déposer des fichiers</button>' : '') +
+    '</div>';
+
+  if (state.upload) {
+    const uploads = [['IMG_2093.jpg', '100%', '#1F6B3A', 'Terminé'], ['culte-partie-3.mp4 (2,1 Go)', '62%', '#B7862B', '62 % · compressé ensuite'], ['predication.m4a', '20%', '#B7862B', '20 % · en cours']];
+    html += '<div style="' + CARD + '; padding: 20px; display: flex; flex-direction: column; gap: 14px">' +
+      '<div style="border: 2px dashed #CFCABB; border-radius: 12px; padding: 28px; text-align: center; background: #FAF9F5">' +
+      '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#13223F" stroke-width="1.8" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>' +
+      '<div style="font-weight: 600; margin-top: 8px">Glissez vos photos, vidéos et audios ici</div>' +
+      '<div style="font-size: 13px; color: #5D5A52; margin-top: 4px">ou touchez pour choisir · l\'envoi reprend tout seul si la connexion coupe</div></div>' +
+      uploads.map(u => '<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap"><span style="flex: 1 1 200px; font-size: 14px">' + esc(u[0]) + '</span>' +
+        '<div style="flex: 2 1 200px; height: 8px; background: #EEEBE3; border-radius: 999px; overflow: hidden"><div style="height: 8px; background: ' + u[2] + '; width: ' + u[1] + '"></div></div>' +
+        '<span style="flex: 0 0 170px; font-size: 13px; color: #5D5A52">' + esc(u[3]) + '</span></div>').join('') +
+      '</div>';
+  }
+
+  html += '<div role="tablist" aria-label="Types de médias" style="display: flex; gap: 6px; border-bottom: 1px solid #E3E0D6; overflow-x: auto">' +
+    '<button role="tab" aria-selected="' + (state.tab === 'photos') + '" ' + act(() => set({ tab: 'photos' })) + ' style="background: none; border: 0; padding: 12px 16px; font-size: 15px; font-weight: 600; min-height: 44px; white-space: nowrap; ' + tab('photos') + '">Photos (' + ev.photos + ')</button>' +
+    '<button role="tab" aria-selected="' + (state.tab === 'videos') + '" ' + act(() => set({ tab: 'videos' })) + ' style="background: none; border: 0; padding: 12px 16px; font-size: 15px; font-weight: 600; min-height: 44px; white-space: nowrap; ' + tab('videos') + '">Vidéos (' + ev.videos + ')</button>' +
+    '<button role="tab" aria-selected="' + (state.tab === 'audios') + '" ' + act(() => set({ tab: 'audios' })) + ' style="background: none; border: 0; padding: 12px 16px; font-size: 15px; font-weight: 600; min-height: 44px; white-space: nowrap; ' + tab('audios') + '">Audios (' + ev.audios + ')</button></div>';
+
+  if (state.tab === 'photos') {
+    const tints = ['#D9D3C4', '#C9D3D9', '#D8CFC9', '#CBD5C8', '#D6CDB8', '#C4CCD8'];
+    html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px">' +
+      Array.from({ length: Math.min(ev.photos, 12) }, (_, i) => '<div style="aspect-ratio: 4 / 3; border-radius: 10px; background: ' + tints[i % 6] + '; display: flex; align-items: flex-end; padding: 8px; box-sizing: border-box"><span style="font-size: 12px; color: #3F3D37; background: rgba(255,255,255,0.75); border-radius: 4px; padding: 2px 6px">IMG_' + (2041 + i) + '</span></div>').join('') +
+      '</div>' + (ev.photos > 12 ? '<div style="font-size: 13px; color: #5D5A52">+ ' + (ev.photos - 12) + ' autres photos · télécharger l’ensemble (ZIP)</div>' : '');
+  } else if (state.tab === 'videos') {
+    html += '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px">' +
+      Array.from({ length: ev.videos }, (_, i) => '<div style="' + CARD + '; overflow: hidden">' +
+        '<div style="aspect-ratio: 16 / 9; background: #1E2C47; display: flex; align-items: center; justify-content: center"><div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#13223F" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div></div>' +
+        '<div style="padding: 14px"><div style="font-weight: 600; font-size: 14px">' + esc(ev.title) + ' — partie ' + (i + 1) + '</div>' +
+        '<div style="font-size: 13px; color: #5D5A52; margin-top: 4px">' + (i === 0 ? '1 h 52 min · compressée 1080p : 1,1 Go (original 4,2 Go)' : '48 min · compressée 1080p : 0,5 Go (original 1,8 Go)') + '</div></div></div>').join('') +
+      '</div>';
+  } else {
+    const bars = Array.from({ length: 60 }, (_, i) => '<div style="flex: 1 0 3px; border-radius: 2px; background: ' + (i < 22 ? '#B7862B' : '#CFCABB') + '; height: ' + Math.round(8 + 26 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23))) + 'px"></div>').join('');
+    html += Array.from({ length: ev.audios }, (_, i) => '<div style="' + CARD + '; padding: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap">' +
+      '<button aria-label="Écouter" ' + act(() => flash('Maquette : la lecture audio sera disponible dans la vraie application.')) + ' style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: #13223F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button>' +
+      '<div style="flex: 1 1 220px; min-width: 0"><div style="font-weight: 600; font-size: 14px">' + (i === 0 ? 'Prédication — enregistrement complet' : 'Louange — piste ' + (i + 1)) + '</div>' +
+      '<div style="display: flex; align-items: center; gap: 2px; height: 36px; margin-top: 8px; overflow: hidden">' + bars + '</div></div>' +
+      '<span style="font-size: 13px; color: #5D5A52">' + (i === 0 ? '58 min' : '12 min') + ' · MP3</span></div>').join('');
+  }
+  return html + '</section>';
+}
+
+function viewAdmin() {
+  const box = (label, value, btn, outline) => '<div style="' + CARD + '; padding: 18px"><div style="font-size: 13px; color: #5D5A52">' + label + '</div><div style="font-weight: 600; margin-top: 6px">' + value + '</div>' +
+    '<button ' + act(() => flash('Maquette : cette fonction sera disponible dans la vraie application.')) + ' style="margin-top: 12px; ' + (outline ? 'background: #FFFFFF; color: #13223F; border: 1px solid #13223F;' : 'background: #13223F; color: #FFFFFF; border: 0;') + ' border-radius: 8px; padding: 10px 14px; font-weight: 600; min-height: 44px">' + btn + '</button></div>';
+  const log = [
+    ['14 déc. 09:12', 'Pasteur · Diba-Diba', 'a déposé 48 photos dans « Culte dominical »'],
+    ['13 déc. 18:40', 'Coord. district · Estuaire', 'a téléchargé « Séminaire du district — partie 1 »'],
+    ['12 déc. 11:05', 'Pasteur · Mouila', 'a demandé l\'accès au District Estuaire'],
+    ['1 déc. 08:30', 'Coord. district · Estuaire', 'a accordé au pasteur de Diba-Diba l\'accès à l\'Assemblée Mindoubé (30 jours)']
+  ];
+  return '<section style="display: flex; flex-direction: column; gap: 20px"><h1 style="' + H1 + '">Administration</h1>' +
+    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">' +
+      box('Organisation', 'Gabon · 7 districts · 30 assemblées · 2 cellules', 'Gérer l\'arborescence') +
+      box('Comptes et rôles', '1 national · 7 district · 30 pasteurs', 'Gérer les comptes') +
+      box('Pays', 'Gabon actif · autres pays à venir', '+ Ajouter un pays', true) +
+    '</div>' +
+    '<div style="' + CARD + '; padding: 20px; overflow-x: auto"><h2 style="margin: 0 0 8px; font-size: 16px; font-weight: 600">Journal d\'activité</h2>' +
+    '<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px"><tbody>' +
+      log.map(r => '<tr style="border-top: 1px solid #EEEBE3"><td style="padding: 12px 8px; color: #5D5A52; white-space: nowrap">' + r[0] + '</td><td style="padding: 12px 8px; font-weight: 600">' + r[1] + '</td><td style="padding: 12px 8px">' + esc(r[2]) + '</td></tr>').join('') +
+    '</tbody></table></div></section>';
+}
+
+/* ---------- Message éphémère ---------- */
+let toastTimer;
+function flash(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast'; t.setAttribute('role', 'status');
+    t.style.cssText = 'position: fixed; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); right: 16px; left: auto; background: #13223F; color: #FFFFFF; border-radius: 10px; padding: 14px 18px; font-size: 14px; font-family: Inter, system-ui, sans-serif; z-index: 11; max-width: min(360px, calc(100vw - 32px))';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  actions = [];
+  const role = state.role, R = ROLES[role], isAdmin = role === 'admin';
+  if (state.screen === 'admin' && !isAdmin) state.screen = 'dash';
+  const setRole = r => () => set({ role: r, screen: 'dash', district: 'estuaire', assembly: null });
+  const nav = (label, screen, on) => '<button ' + act(() => set({ screen: screen })) + ' style="text-align: left; border: 0; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 500; min-height: 44px; ' + (on ? NAV_ON : NAV_OFF) + '">' + label + '</button>';
+  const roleBtn = (label, r) => '<button ' + act(setRole(r)) + ' aria-pressed="' + (role === r) + '" style="border: 0; border-radius: 7px; padding: 10px 14px; font-size: 13px; font-weight: 600; min-height: 40px; ' + (role === r ? ON : OFF) + '">' + label + '</button>';
+  const view = { dash: viewDash, archives: viewArchives, event: viewEvent, admin: viewAdmin }[state.screen]();
+
+  document.getElementById('app').innerHTML =
+    '<div class="app">' +
+    '<nav class="side" aria-label="Navigation principale">' +
+      '<div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">' +
+        '<div style="width: 40px; height: 40px; border-radius: 10px; background: #B7862B; display: flex; align-items: center; justify-content: center; flex: none">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13223F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h18M5 7v12h14V7M9 11h6M8 3h8l2 4H6z"></path></svg></div>' +
+        '<div><div style="font-family: \'Space Grotesk\', sans-serif; font-weight: 700; font-size: 17px">Archives</div><div style="font-size: 12px; color: #C9D1E0">Médias de l\'Église</div></div>' +
+      '</div>' +
+      '<div class="side-links">' +
+        nav('Tableau de bord', 'dash', state.screen === 'dash') +
+        nav('Archives', 'archives', state.screen === 'archives' || state.screen === 'event') +
+        (isAdmin ? nav('Administration', 'admin', state.screen === 'admin') : '') +
+      '</div>' +
+      '<div class="side-who"><div style="font-size: 12px; color: #C9D1E0">Connecté en tant que</div>' +
+        '<div style="font-weight: 600; font-size: 14px; margin-top: 4px">' + esc(R.title) + '</div>' +
+        '<div style="font-size: 13px; color: #E4C88E; margin-top: 2px">' + esc(R.scope) + '</div></div>' +
+    '</nav>' +
+    '<main class="main">' +
+      '<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">' +
+        '<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">' +
+          '<span style="font-size: 12px; font-weight: 600; color: #6B4A0F; background: #F3E6C8; border-radius: 999px; padding: 4px 10px">Maquette · données fictives</span>' +
+          '<span style="font-size: 13px; color: #5D5A52">Voir l\'application en tant que :</span></div>' +
+        '<div role="group" aria-label="Changer de rôle" style="display: flex; flex-wrap: wrap; gap: 4px; background: #FFFFFF; border: 1px solid #E3E0D6; border-radius: 10px; padding: 4px">' +
+          roleBtn('Pasteur · Diba-Diba', 'pasteur') + roleBtn('Coord. district · Estuaire', 'district') + roleBtn('Admin national', 'admin') +
+        '</div>' +
+      '</header>' + view +
+    '</main></div>';
+}
+
+document.getElementById('app').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b && actions[+b.dataset.a]) actions[+b.dataset.a]();
+});
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker non enregistré', err)));
+}
+</script>
+</body>
+</html>
